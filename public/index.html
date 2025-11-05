@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MoviePrime Rental</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom Prime-like colors */
+        :root {
+            --prime-dark-blue: #0F171E;
+            --prime-dark-grey: #1A242F;
+            --prime-blue: #00A8E1;
+            --prime-light-blue: #40B4E5;
+        }
+        /* Custom button styles */
+        .btn {
+            padding: 0.5rem 1rem;
+            border-radius: 0.375rem;
+            font-weight: 600;
+            color: white;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            border: none;
+        }
+        .btn-blue { background-color: var(--prime-blue); color: var(--prime-dark-blue); }
+        .btn-blue:hover { background-color: var(--prime-light-blue); }
+        .btn-red { background-color: #E50914; }
+        .btn-red:hover { background-color: #F50A16; }
+        .btn:disabled {
+            background-color: #4b5563;
+            cursor: not-allowed;
+        }
+        /* Custom scrollbar for the movie row */
+        .movie-carousel::-webkit-scrollbar {
+            height: 8px;
+        }
+        .movie-carousel::-webkit-scrollbar-thumb {
+            background: #4b5563;
+            border-radius: 4px;
+        }
+        .movie-carousel::-webkit-scrollbar-track {
+            background: var(--prime-dark-grey);
+        }
+    </style>
+</head>
+<body class="font-sans" style="background-color: var(--prime-dark-blue); color: #FFF;">
+
+    <!-- Header/Navbar -->
+    <nav style="background-color: var(--prime-dark-grey);" class="shadow-lg">
+        <div class="container mx-auto px-6 py-4 flex justify-between items-center">
+            <h1 class="text-2xl font-bold text-white">
+                <span style="color: var(--prime-blue);">Movie</span>Prime
+            </h1>
+            <div class="flex items-center">
+                <label for="user-select" class="text-sm text-gray-300 mr-2">Rent As:</label>
+                <select id="user-select" class="rounded border-gray-600 sm:text-sm" style="background-color: var(--prime-dark-grey); color: white; border: 1px solid #4b5563;">
+                    <option value="">-- Select a User --</option>
+                </select>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container mx-auto p-6">
+
+        <!-- Available Movies Section -->
+        <section class="mb-12">
+            <h2 class="text-3xl font-semibold mb-4 text-white">Available Movies</h2>
+            <div id="movie-list" class="movie-carousel flex overflow-x-auto space-x-6 p-4" style="background-color: var(--prime-dark-grey); border-radius: 0.5rem;">
+                <!-- Movie cards will be inserted by JavaScript -->
+            </div>
+        </section>
+
+        <!-- Rental History Section -->
+        <section>
+            <h2 class="text-3xl font-semibold mb-4 text-white">My Rentals</h2>
+            <div class="shadow-xl rounded-lg overflow-hidden" style="background-color: var(--prime-dark-grey);">
+                <table class="min-w-full divide-y" style="border-color: #4b5563;">
+                    <thead style="background-color: #1A242F;">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase">User</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase">Movie</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rental-history" class="divide-y" style="border-color: #4b5563;">
+                        <!-- History rows will be inserted by JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- JavaScript logic -->
+    <script>
+        const API_URL = 'http://localhost:3000/api';
+        const movieList = document.getElementById('movie-list');
+        const userSelect = document.getElementById('user-select');
+        const rentalHistory = document.getElementById('rental-history');
+
+        // --- Data Fetching Functions ---
+
+        // Fetches movies using the /api/movies endpoint (which uses our VIEW)
+        async function fetchMovies() {
+            const response = await fetch(`${API_URL}/movies`);
+            const movies = await response.json();
+            
+            movieList.innerHTML = ''; // Clear existing list
+            movies.forEach(movie => {
+                const card = document.createElement('div');
+                card.className = "flex-shrink-0 w-64 rounded-lg shadow-lg overflow-hidden";
+                card.style.backgroundColor = 'var(--prime-dark-grey)';
+
+                // Use a placeholder for the movie poster
+                const placeholderTitle = encodeURIComponent(movie.Title);
+                const imageUrl = `https://placehold.co/600x900/0F171E/FFFFFF?text=${placeholderTitle}&font=inter`;
+
+                card.innerHTML = `
+                    <img src="${imageUrl}" alt="${movie.Title}" class="w-full h-96 object-cover">
+                    <div class="p-4">
+                        <h3 class="text-lg font-bold text-white">${movie.Title}</h3>
+                        <p class="text-sm text-gray-400">${movie.Genre}</p>
+                        <div class="mt-2 flex justify-between items-center">
+                            <span class="text-xl font-bold" style="color: var(--prime-light-blue);">Rs.${movie.RentalRate}</span>
+                            <span class="text-sm font-medium text-gray-300">Stock: ${movie.StockQuantity}</span>
+                        </div>
+                        <button class="btn btn-blue mt-4 w-full" onclick="handleRent(${movie.Movie_ID})">Rent Now</button>
+                    </div>
+                `;
+                movieList.appendChild(card);
+            });
+        }
+
+        // Fetches users to populate the dropdown
+        async function fetchUsers() {
+            const response = await fetch(`${API_URL}/users`);
+            const users = await response.json();
+            
+            users.forEach(user => {
+                const option = document.createElement('option');
+                option.value = user.User_ID;
+                option.textContent = `${user.FirstName} ${user.LastName} (ID: ${user.User_ID})`;
+                userSelect.appendChild(option);
+            });
+        }
+
+        // Fetches rental history using the /api/rentals endpoint (which uses JOINs)
+        async function fetchRentalHistory() {
+            const response = await fetch(`${API_URL}/rentals`);
+            const rentals = await response.json();
+            
+            rentalHistory.innerHTML = ''; // Clear existing history
+            rentals.forEach(rental => {
+                const row = document.createElement('tr');
+                row.className = "hover:brightness-125";
+                
+                let statusHtml;
+                if (rental.ReturnDate) {
+                    statusHtml = `<span class="font-medium text-green-400">Returned</span>`;
+                } else {
+                    statusHtml = `<button class="btn btn-red text-xs" onclick="handleReturn(${rental.Rental_ID})">Return</button>`;
+                }
+
+                row.innerHTML = `
+                    <td class="px-6 py-4 whitespace-nowrap text-gray-200">${rental.FirstName}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-gray-200">${rental.Title}</td>
+                    <td class="px-6 py-4 whitespace-nowrap">${statusHtml}</td>
+                `;
+                rentalHistory.appendChild(row);
+            });
+        }
+
+        // --- Event Handler Functions ---
+
+        // Calls the /api/rent endpoint (which calls our PROCEDURE)
+        async function handleRent(movieId) {
+            const userId = userSelect.value;
+            if (!userId) {
+                alert('Please select a user first!');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_URL}/rent`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ userId: parseInt(userId), movieId: movieId })
+                });
+                
+                const result = await response.json();
+
+                if (!response.ok) {
+                    alert(`Error: ${result.error}`); // Show error from procedure (e.g., "Out of stock!")
+                } else {
+                    alert('Movie rented successfully!');
+                    refreshAllData(); // Refresh everything
+                }
+            } catch (err) {
+                console.error('Rent error:', err);
+            }
+        }
+
+        // Calls the /api/return endpoint (which fires our TRIGGER)
+        async function handleReturn(rentalId) {
+            try {
+                const response = await fetch(`${API_URL}/return/${rentalId}`, {
+                    method: 'PUT'
+                });
+                
+                const result = await response.json();
+
+                if (!response.ok) {
+                    alert(`Error: ${result.error}`);
+                } else {
+                    alert('Movie returned! (Trigger restocked the movie)');
+                    refreshAllData(); // Refresh everything
+                }
+            } catch (err) {
+                console.error('Return error:', err);
+            }
+        }
+
+        // --- Initial Load ---
+
+        // Helper function to refresh all data on the page
+        function refreshAllData() {
+            fetchMovies();
+            fetchRentalHistory();
+        }
+
+        // When the page loads, fetch all the initial data
+        document.addEventListener('DOMContentLoaded', () => {
+            fetchUsers();
+            refreshAllData();
+        });
+    </script>
+</body>
+</html>
