@@ -3,182 +3,466 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MoviePrime Rental</title>
-    <!-- Tailwind CSS -->
+    <title>Movie Admin Dashboard</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
-        /* Custom Prime-like colors */
+        /* Custom App-like colors */
         :root {
-            --prime-dark-blue: #0F171E;
-            --prime-dark-grey: #1A242F;
-            --prime-blue: #00A8E1;
-            --prime-light-blue: #40B4E5;
+            --bg-dark: #0F171E;
+            --bg-panel: #1A242F;
+            --text-light: #FFFFFF;
+            --text-muted: #a0aec0;
+            --accent: #00A8E1;
+            --accent-hover: #40B4E5;
+            --danger: #E50914;
+            --danger-hover: #F50A16;
+            --success: #22c55e;
         }
-        /* Custom button styles */
+        body { background-color: var(--bg-dark); color: var(--text-light); }
+        .panel { background-color: var(--bg-panel); }
         .btn {
-            padding: 0.5rem 1rem;
-            border-radius: 0.375rem;
-            font-weight: 600;
-            color: white;
-            cursor: pointer;
-            transition: background-color 0.2s;
-            border: none;
+            padding: 0.5rem 1rem; border-radius: 0.375rem; font-weight: 600;
+            cursor: pointer; transition: background-color 0.2s; border: none;
+            white-space: nowrap;
         }
-        .btn-blue { background-color: var(--prime-blue); color: var(--prime-dark-blue); }
-        .btn-blue:hover { background-color: var(--prime-light-blue); }
-        .btn-red { background-color: #E50914; }
-        .btn-red:hover { background-color: #F50A16; }
-        .btn:disabled {
-            background-color: #4b5563;
-            cursor: not-allowed;
+        .btn-blue { background-color: var(--accent); color: var(--bg-dark); }
+        .btn-blue:hover { background-color: var(--accent-hover); }
+        .btn-red { background-color: var(--danger); color: white; }
+        .btn-red:hover { background-color: var(--danger-hover); }
+        .btn-grey { background-color: #4b5563; color: white; }
+        .btn-grey:hover { background-color: #5a6573; }
+        .btn-green { background-color: var(--success); color: var(--bg-dark); }
+
+        .form-input, .form-select {
+            background-color: #2b3a4a; border: 1px solid #4b5563;
+            border-radius: 0.375rem; color: var(--text-light);
+            padding: 0.5rem; width: 100%;
         }
-        /* Custom scrollbar for the movie row */
-        .movie-carousel::-webkit-scrollbar {
-            height: 8px;
+        .form-label { font-weight: 600; color: var(--text-muted); margin-bottom: 0.25rem; display: block; }
+        
+        /* Table styles */
+        .admin-table { width: 100%; border-collapse: collapse; }
+        .admin-table th, .admin-table td {
+            padding: 0.75rem; text-align: left;
+            border-bottom: 1px solid #4b5563;
         }
-        .movie-carousel::-webkit-scrollbar-thumb {
-            background: #4b5563;
-            border-radius: 4px;
-        }
-        .movie-carousel::-webkit-scrollbar-track {
-            background: var(--prime-dark-grey);
-        }
+        .admin-table th { background-color: #2b3a4a; font-weight: 600; }
+        .admin-table tbody tr { cursor: pointer; transition: background-color 0.2s; }
+        .admin-table tbody tr:hover { background-color: #2b3a4a; }
+        .admin-table tbody tr.selected { background-color: var(--accent); color: var(--bg-dark); }
     </style>
 </head>
-<body class="font-sans" style="background-color: var(--prime-dark-blue); color: #FFF;">
+<body class="font-sans p-4 md:p-8">
 
-    <!-- Header/Navbar -->
-    <nav style="background-color: var(--prime-dark-grey);" class="shadow-lg">
-        <div class="container mx-auto px-6 py-4 flex justify-between items-center">
-            <h1 class="text-2xl font-bold text-white">
-                <span style="color: var(--prime-blue);">Movie</span>Prime
-            </h1>
-            <div class="flex items-center">
-                <label for="user-select" class="text-sm text-gray-300 mr-2">Rent As:</label>
-                <select id="user-select" class="rounded border-gray-600 sm:text-sm" style="background-color: var(--prime-dark-grey); color: white; border: 1px solid #4b5563;">
-                    <option value="">-- Select a User --</option>
-                </select>
+    <h1 class="text-3xl font-bold mb-6">
+        <span style="color: var(--accent);">Movie</span>Prime Admin
+    </h1>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+        <!-- Left Column: Movie Form & Rental Actions -->
+        <div class="lg:col-span-1 flex flex-col gap-6">
+
+            <!-- Panel 1: Movie Management Form -->
+            <div class="panel p-6 rounded-lg shadow-lg">
+                <h2 class="text-2xl font-semibold mb-4">Manage Movie</h2>
+                <input type="hidden" id="movie-id">
+                
+                <div class="space-y-4">
+                    <div>
+                        <label for="movie-title" class="form-label">Title</label>
+                        <input type="text" id="movie-title" class="form-input">
+                    </div>
+                    <div>
+                        <label for="movie-genre" class="form-label">Genre</label>
+                        <input type="text" id="movie-genre" class="form-input">
+                    </div>
+                    <div>
+                        <label for="movie-year" class="form-label">Release Year</label>
+                        <input type="number" id="movie-year" class="form-input" placeholder="e.g., 2010">
+                    </div>
+                    <div>
+                        <label for="movie-duration" class="form-label">Duration (Minutes)</label>
+                        <input type="number" id="movie-duration" class="form-input" placeholder="e.g., 148">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3 mt-6">
+                    <button id="btn-add" class="btn btn-green col-span-2" onclick="handleAddMovie()">Add New Movie</button>
+                    <button id="btn-update" class="btn btn-blue" onclick="handleUpdateMovie()">Update Selected</button>
+                    <button id="btn-delete" class="btn btn-red" onclick="handleDeleteMovie()">Delete Selected</button>
+                    <button id="btn-clear" classs="btn btn-grey col-span-2" onclick="clearMovieForm()">Clear Form</button>
+                </div>
             </div>
+
+            <!-- Panel 2: Rental Actions -->
+            <div class="panel p-6 rounded-lg shadow-lg">
+                <h2 class="text-2xl font-semibold mb-4">Rental Actions</h2>
+                <div class="space-y-4">
+                    <div>
+                        <label for="user-select" class="form-label">Select User</label>
+                        <select id="user-select" class="form-select">
+                            <option value="">-- Rent As... --</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="movie-select" class="form-label">Select Movie (Available)</label>
+                        <select id="movie-select" class="form-select">
+                            <option value="">-- Rent Movie... --</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-blue w-full" onclick="handleRentMovie()">Rent Movie</button>
+                    <hr class="border-gray-600 my-4">
+                    <button class="btn btn-grey w-full" onclick="handleProcessLateFees()">
+                        Run Late Fee Batch (Cursor)
+                    </button>
+                </div>
+            </div>
+
         </div>
-    </nav>
 
-    <main class="container mx-auto p-6">
-
-        <!-- Available Movies Section -->
-        <section class="mb-12">
-            <h2 class="text-3xl font-semibold mb-4 text-white">Available Movies</h2>
-            <div id="movie-list" class="movie-carousel flex overflow-x-auto space-x-6 p-4" style="background-color: var(--prime-dark-grey); border-radius: 0.5rem;">
-                <!-- Movie cards will be inserted by JavaScript -->
+        <!-- Right Column: Tables -->
+        <div class="lg:col-span-2 flex flex-col gap-6">
+            
+            <!-- Panel 3: Movie Inventory Table -->
+            <div class="panel p-6 rounded-lg shadow-lg overflow-x-auto">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-2xl font-semibold">Movie Inventory (Master List)</h2>
+                    <input type="text" id="search-inventory" class="form-input w-1/3" placeholder="Search movies...">
+                </div>
+                <div classs="overflow-y-auto" style="max-height: 400px;">
+                    <table class="admin-table" id="movie-inventory-table">
+                        <thead>
+                            <tr>
+                                <th>Title</th>
+                                <th>Genre</th>
+                                <th>Year</th>
+                                <th>Availability</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- JS will populate this -->
+                        </tbody>
+                    </table>
+                </div>
             </div>
-        </section>
 
-        <!-- Rental History Section -->
-        <section>
-            <h2 class="text-3xl font-semibold mb-4 text-white">My Rentals</h2>
-            <div class="shadow-xl rounded-lg overflow-hidden" style="background-color: var(--prime-dark-grey);">
-                <table class="min-w-full divide-y" style="border-color: #4b5563;">
-                    <thead style="background-color: #1A242F;">
-                        <tr>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase">User</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase">Movie</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase">Status</th>
-                        </tr>
-                    </thead>
-                    <tbody id="rental-history" class="divide-y" style="border-color: #4b5563;">
-                        <!-- History rows will be inserted by JavaScript -->
-                    </tbody>
-                </table>
+            <!-- Panel 4: Active Rentals Table -->
+            <div class="panel p-6 rounded-lg shadow-lg overflow-x-auto">
+                <h2 class="text-2xl font-semibold mb-4">Active & Late Rentals</h2>
+                <div classs="overflow-y-auto" style="max-height: 400px;">
+                    <table class="admin-table" id="active-rentals-table">
+                        <thead>
+                            <tr>
+                                <th>User</th>
+                                <th>Movie</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- JS will populate this -->
+                        </tbody>
+                    </table>
+                </div>
             </div>
-        </section>
 
-    </main>
+        </div>
+    </div>
 
-    <!-- JavaScript logic -->
     <script>
         const API_URL = 'http://localhost:3000/api';
-        const movieList = document.getElementById('movie-list');
+        
+        // Form Elements
+        const movieIdField = document.getElementById('movie-id');
+        const movieTitleField = document.getElementById('movie-title');
+        const movieGenreField = document.getElementById('movie-genre');
+        const movieYearField = document.getElementById('movie-year');
+        const movieDurationField = document.getElementById('movie-duration');
+        
+        // Action Elements
         const userSelect = document.getElementById('user-select');
-        const rentalHistory = document.getElementById('rental-history');
+        const movieSelect = document.getElementById('movie-select');
+        const searchInventoryInput = document.getElementById('search-inventory');
+
+        // Table Bodies
+        const movieInventoryTable = document.getElementById('movie-inventory-table').getElementsByTagName('tbody')[0];
+        const activeRentalsTable = document.getElementById('active-rentals-table').getElementsByTagName('tbody')[0];
+
+        let allMovies = []; // Cache for searching
+        let selectedMovieRow = null;
 
         // --- Data Fetching Functions ---
 
-        // Fetches movies using the /api/movies endpoint (which uses our VIEW)
-        async function fetchMovies() {
-            const response = await fetch(`${API_URL}/movies`);
-            const movies = await response.json();
-            
-            movieList.innerHTML = ''; // Clear existing list
-            movies.forEach(movie => {
-                const card = document.createElement('div');
-                card.className = "flex-shrink-0 w-64 rounded-lg shadow-lg overflow-hidden";
-                card.style.backgroundColor = 'var(--prime-dark-grey)';
-
-                // Use a placeholder for the movie poster
-                const placeholderTitle = encodeURIComponent(movie.Title);
-                const imageUrl = `https://placehold.co/600x900/0F171E/FFFFFF?text=${placeholderTitle}&font=inter`;
-
-                card.innerHTML = `
-                    <img src="${imageUrl}" alt="${movie.Title}" class="w-full h-96 object-cover">
-                    <div class="p-4">
-                        <h3 class="text-lg font-bold text-white">${movie.Title}</h3>
-                        <p class="text-sm text-gray-400">${movie.Genre}</p>
-                        <div class="mt-2 flex justify-between items-center">
-                            <span class="text-xl font-bold" style="color: var(--prime-light-blue);">Rs.${movie.RentalRate}</span>
-                            <span class="text-sm font-medium text-gray-300">Stock: ${movie.StockQuantity}</span>
-                        </div>
-                        <button class="btn btn-blue mt-4 w-full" onclick="handleRent(${movie.Movie_ID})">Rent Now</button>
-                    </div>
-                `;
-                movieList.appendChild(card);
-            });
+        /**
+         * Fetches ALL movies for the admin inventory table (bottom-left)
+         */
+        async function fetchAdminMovies() {
+            try {
+                const response = await fetch(`${API_URL}/movies/all`);
+                allMovies = await response.json();
+                renderMovieInventory(allMovies);
+            } catch (err) {
+                console.error('Error fetching admin movies:', err);
+            }
         }
 
-        // Fetches users to populate the dropdown
-        async function fetchUsers() {
-            const response = await fetch(`${API_URL}/users`);
-            const users = await response.json();
-            
-            users.forEach(user => {
-                const option = document.createElement('option');
-                option.value = user.User_ID;
-                option.textContent = `${user.FirstName} ${user.LastName} (ID: ${user.User_ID})`;
-                userSelect.appendChild(option);
-            });
-        }
-
-        // Fetches rental history using the /api/rentals endpoint (which uses JOINs)
-        async function fetchRentalHistory() {
-            const response = await fetch(`${API_URL}/rentals`);
-            const rentals = await response.json();
-            
-            rentalHistory.innerHTML = ''; // Clear existing history
-            rentals.forEach(rental => {
-                const row = document.createElement('tr');
-                row.className = "hover:brightness-125";
+        /**
+         * Fetches ONLY AVAILABLE movies for the "Rent Movie" dropdown
+         */
+        async function fetchAvailableMovies() {
+            try {
+                const response = await fetch(`${API_URL}/movies/available`);
+                const movies = await response.json();
                 
-                let statusHtml;
-                if (rental.ReturnDate) {
-                    statusHtml = `<span class="font-medium text-green-400">Returned</span>`;
-                } else {
-                    statusHtml = `<button class="btn btn-red text-xs" onclick="handleReturn(${rental.Rental_ID})">Return</button>`;
-                }
+                movieSelect.innerHTML = '<option value="">-- Rent Movie... --</option>'; // Clear
+                movies.forEach(movie => {
+                    const option = document.createElement('option');
+                    option.value = movie.MovieID;
+                    option.textContent = movie.Title;
+                    movieSelect.appendChild(option);
+                });
+            } catch (err) {
+                console.error('Error fetching available movies:', err);
+            }
+        }
 
+        /**
+         * Fetches all users for the "Rent As" dropdown
+         */
+        async function fetchUsers() {
+            try {
+                const response = await fetch(`${API_URL}/users`);
+                const users = await response.json();
+                
+                userSelect.innerHTML = '<option value="">-- Rent As... --</option>'; // Clear
+                users.forEach(user => {
+                    const option = document.createElement('option');
+                    option.value = user.UserID;
+                    option.textContent = `${user.Name} (ID: ${user.UserID})`;
+                    userSelect.appendChild(option);
+                });
+            } catch (err) {
+                console.error('Error fetching users:', err);
+            }
+        }
+
+        /**
+         * Fetches all ACTIVE and LATE rentals for the right-hand table
+         */
+        async function fetchActiveRentals() {
+            try {
+                const response = await fetch(`${API_URL}/rentals/active`);
+                const rentals = await response.json();
+                
+                activeRentalsTable.innerHTML = ''; // Clear
+                rentals.forEach(rental => {
+                    const row = document.createElement('tr');
+                    
+                    let statusClass = rental.Status === 'Late' ? 'text-red-400' : 'text-yellow-400';
+                    
+                    row.innerHTML = `
+                        <td>${rental.UserName}</td>
+                        <td>${rental.MovieTitle}</td>
+                        <td><span class="font-medium ${statusClass}">${rental.Status}</span></td>
+                        <td>
+                            <button class="btn btn-red text-xs" onclick="event.stopPropagation(); handleReturnMovie(${rental.RentalID})">
+                                Return
+                            </button>
+                        </td>
+                    `;
+                    activeRentalsTable.appendChild(row);
+                });
+            } catch (err) {
+                console.error('Error fetching active rentals:', err);
+            }
+        }
+
+        // --- UI Rendering & Interaction ---
+
+        /**
+         * Renders the movie inventory table from a list of movies
+         */
+        function renderMovieInventory(movies) {
+            movieInventoryTable.innerHTML = '';
+            movies.forEach(movie => {
+                const row = document.createElement('tr');
                 row.innerHTML = `
-                    <td class="px-6 py-4 whitespace-nowrap text-gray-200">${rental.FirstName}</td>
-                    <td class="px-6 py-4 whitespace-nowrap text-gray-200">${rental.Title}</td>
-                    <td class="px-6 py-4 whitespace-nowrap">${statusHtml}</td>
+                    <td>${movie.Title}</td>
+                    <td>${movie.Genre}</td>
+                    <td>${movie.ReleaseYear}</td>
+                    <td>
+                        <span class="font-medium ${movie.Availability === 'Yes' ? 'text-green-400' : 'text-red-400'}">
+                            ${movie.Availability}
+                        </span>
+                    </td>
                 `;
-                rentalHistory.appendChild(row);
+                // Add click listener to populate form
+                row.addEventListener('click', () => populateMovieForm(movie, row));
+                movieInventoryTable.appendChild(row);
             });
         }
 
-        // --- Event Handler Functions ---
+        /**
+         * Populates the "Manage Movie" form when a table row is clicked
+         */
+        function populateMovieForm(movie, row) {
+            movieIdField.value = movie.MovieID;
+            movieTitleField.value = movie.Title;
+            movieGenreField.value = movie.Genre;
+            movieYearField.value = movie.ReleaseYear;
+            movieDurationField.value = movie.DurationMinutes;
 
-        // Calls the /api/rent endpoint (which calls our PROCEDURE)
-        async function handleRent(movieId) {
+            // Highlight selected row
+            if (selectedMovieRow) {
+                selectedMovieRow.classList.remove('selected');
+            }
+            row.classList.add('selected');
+            selectedMovieRow = row;
+        }
+
+        /**
+         * Clears the "Manage Movie" form and deselected table row
+         */
+        function clearMovieForm() {
+            movieIdField.value = '';
+            movieTitleField.value = '';
+            movieGenreField.value = '';
+            movieYearField.value = '';
+            movieDurationField.value = '';
+
+            if (selectedMovieRow) {
+                selectedMovieRow.classList.remove('selected');
+                selectedMovieRow = null;
+            }
+        }
+
+        /**
+         * Filters the admin movie table based on search input
+         */
+        searchInventoryInput.addEventListener('input', (e) => {
+            const searchTerm = e.target.value.toLowerCase();
+            const filteredMovies = allMovies.filter(movie => 
+                movie.Title.toLowerCase().includes(searchTerm) ||
+                movie.Genre.toLowerCase().includes(searchTerm)
+            );
+            renderMovieInventory(filteredMovies);
+        });
+
+        // --- CRUD & Action Handlers ---
+
+        /**
+         * Handles "Add New Movie" button click
+         */
+        async function handleAddMovie() {
+            const movieData = {
+                title: movieTitleField.value,
+                genre: movieGenreField.value,
+                releaseYear: movieYearField.value ? parseInt(movieYearField.value) : null,
+                durationMinutes: movieDurationField.value ? parseInt(movieDurationField.value) : null,
+            };
+
+            if (!movieData.title || !movieData.genre) {
+                showModal('Title and Genre are required.');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_URL}/movies`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(movieData)
+                });
+                const result = await response.json();
+                
+                if (!response.ok) throw new Error(result.error);
+                
+                showModal('Movie added successfully!');
+                clearMovieForm();
+                refreshAllData();
+            } catch (err) {
+                console.error('Add movie error:', err);
+                showModal(`Error: ${err.message}`);
+            }
+        }
+
+        /**
+         * Handles "Update Selected" button click
+         */
+        async function handleUpdateMovie() {
+            const movieId = movieIdField.value;
+            if (!movieId) {
+                showModal('Please select a movie from the inventory table first.');
+                return;
+            }
+
+            const movieData = {
+                title: movieTitleField.value,
+                genre: movieGenreField.value,
+                releaseYear: movieYearField.value ? parseInt(movieYearField.value) : null,
+                durationMinutes: movieDurationField.value ? parseInt(movieDurationField.value) : null,
+            };
+
+            try {
+                const response = await fetch(`${API_URL}/movies/${movieId}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(movieData)
+                });
+                const result = await response.json();
+                
+                if (!response.ok) throw new Error(result.error);
+                
+                showModal('Movie updated successfully!');
+                clearMovieForm();
+                refreshAllData();
+            } catch (err) {
+                console.error('Update movie error:', err);
+                showModal(`Error: ${err.message}`);
+            }
+        }
+
+        /**
+         * Handles "Delete Selected" button click
+         */
+        async function handleDeleteMovie() {
+            const movieId = movieIdField.value;
+            if (!movieId) {
+                showModal('Please select a movie from the inventory table first.');
+                return;
+            }
+            
+            // Use a custom confirm modal
+            showConfirm('Are you sure you want to delete this movie?', async (confirmed) => {
+                if (!confirmed) return;
+
+                try {
+                    const response = await fetch(`${API_URL}/movies/${movieId}`, {
+                        method: 'DELETE'
+                    });
+                    const result = await response.json();
+                    
+                    if (!response.ok) throw new Error(result.error);
+                    
+                    showModal('Movie deleted successfully!');
+                    clearMovieForm();
+                    refreshAllData();
+                } catch (err) {
+                    console.error('Delete movie error:', err);
+                    showModal(`Error: ${err.message}. (Note: You may not be able to delete a movie that has active rentals, per your DB rules)`);
+                }
+            });
+        }
+
+        /**
+         * Handles "Rent Movie" button click (from Panel 2)
+         */
+        async function handleRentMovie() {
             const userId = userSelect.value;
-            if (!userId) {
-                alert('Please select a user first!');
+            const movieId = movieSelect.value;
+
+            if (!userId || !movieId) {
+                showModal('Please select both a user and a movie to rent.');
                 return;
             }
 
@@ -186,55 +470,137 @@
                 const response = await fetch(`${API_URL}/rent`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ userId: parseInt(userId), movieId: movieId })
+                    body: JSON.stringify({ userId: parseInt(userId), movieId: parseInt(movieId) })
                 });
                 
                 const result = await response.json();
 
                 if (!response.ok) {
-                    alert(`Error: ${result.error}`); // Show error from procedure (e.g., "Out of stock!")
+                    showModal(`Error: ${result.error}`); // Show error from procedure
                 } else {
-                    alert('Movie rented successfully!');
+                    showModal('Movie rented successfully!');
                     refreshAllData(); // Refresh everything
                 }
             } catch (err) {
                 console.error('Rent error:', err);
+                showModal('An error occurred while renting.');
             }
         }
 
-        // Calls the /api/return endpoint (which fires our TRIGGER)
-        async function handleReturn(rentalId) {
+        /**
+         * Handles "Return" button click in the Active Rentals table
+         */
+        async function handleReturnMovie(rentalId) {
             try {
                 const response = await fetch(`${API_URL}/return/${rentalId}`, {
                     method: 'PUT'
                 });
-                
                 const result = await response.json();
 
                 if (!response.ok) {
-                    alert(`Error: ${result.error}`);
+                    showModal(`Error: ${result.error}`);
                 } else {
-                    alert('Movie returned! (Trigger restocked the movie)');
-                    refreshAllData(); // Refresh everything
+                    showModal('Movie returned! (Trigger restocked the movie)');
+                    refreshAllData();
                 }
             } catch (err) {
                 console.error('Return error:', err);
+                showModal('An error occurred while returning.');
             }
+        }
+
+        /**
+         * Handles "Run Late Fee Batch" button click
+         */
+        async function handleProcessLateFees() {
+            try {
+                const response = await fetch(`${API_URL}/process-late-fees`, {
+                    method: 'POST'
+                });
+                const result = await response.json();
+
+                if (!response.ok) {
+                    showModal(`Error: ${result.error}`);
+                } else {
+                    showModal(`Batch Job Status: ${result.message}\n(Check LateFeeLog table in MySQL)`);
+                    refreshAllData();
+                }
+            } catch (err) {
+                console.error('Late fee error:', err);
+                showModal('An error occurred while processing late fees.');
+            }
+        }
+
+        // --- Utility Modals (Replaces alert/confirm) ---
+
+        /**
+         * Custom Modal for notifications
+         */
+        function showModal(message) {
+            let existingModal = document.getElementById('custom-modal');
+            if (existingModal) existingModal.remove();
+
+            const modalBackdrop = document.createElement('div');
+            modalBackdrop.id = 'custom-modal';
+            modalBackdrop.className = 'fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50 p-4';
+            
+            modalBackdrop.innerHTML = `
+                <div class="panel rounded-lg p-6 w-full max-w-md">
+                    <p class="text-white text-lg mb-6">${message}</p>
+                    <button id="modal-ok" class="btn btn-blue w-full">OK</button>
+                </div>
+            `;
+            
+            document.body.appendChild(modalBackdrop);
+            document.getElementById('modal-ok').onclick = () => modalBackdrop.remove();
+        }
+
+        /**
+         * Custom Modal for confirmations
+         */
+        function showConfirm(message, callback) {
+            let existingModal = document.getElementById('custom-modal');
+            if (existingModal) existingModal.remove();
+
+            const modalBackdrop = document.createElement('div');
+            modalBackdrop.id = 'custom-modal';
+            modalBackdrop.className = 'fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50 p-4';
+
+            modalBackdrop.innerHTML = `
+                <div class="panel rounded-lg p-6 w-full max-w-md">
+                    <p class="text-white text-lg mb-6">${message}</p>
+                    <div class="flex gap-4">
+                        <button id="modal-cancel" class="btn btn-grey w-1/2">Cancel</button>
+                        <button id="modal-confirm" class="btn btn-red w-1/2">Confirm</button>
+                    </div>
+                </div>
+            `;
+
+            document.body.appendChild(modalBackdrop);
+            document.getElementById('modal-confirm').onclick = () => {
+                modalBackdrop.remove();
+                callback(true);
+            };
+            document.getElementById('modal-cancel').onclick = () => {
+                modalBackdrop.remove();
+                callback(false);
+            };
         }
 
         // --- Initial Load ---
 
-        // Helper function to refresh all data on the page
+        /**
+         * Helper function to refresh all data on the page
+         */
         function refreshAllData() {
-            fetchMovies();
-            fetchRentalHistory();
+            fetchAdminMovies();
+            fetchAvailableMovies();
+            fetchUsers();
+            fetchActiveRentals();
         }
 
-        // When the page loads, fetch all the initial data
-        document.addEventListener('DOMContentLoaded', () => {
-            fetchUsers();
-            refreshAllData();
-        });
+        // When the page loads, fetch all initial data
+        document.addEventListener('DOMContentLoaded', refreshAllData);
     </script>
 </body>
 </html>
